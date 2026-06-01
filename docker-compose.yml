@@ -1,0 +1,11 @@
+# 一次构建，反复 `docker compose run` 跑课
+# 卷挂载让你在宿主机改 .lua，容器立刻看到，无需重建镜像
+services:
+  lua:
+    build: .
+    image: lua-learn:luajit-2.1
+    working_dir: /app
+    volumes:
+      - .:/app
+    # 默认开个 sh，方便你 docker compose run --rm lua luajit lessons/01-...
+    command: sh

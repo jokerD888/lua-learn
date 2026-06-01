@@ -1,0 +1,7 @@
+.luarocks/
+*.so
+*.dll
+*.o
+.DS_Store
+.vscode/
+.idea/

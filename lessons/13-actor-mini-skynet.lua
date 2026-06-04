@@ -22,6 +22,7 @@ local function spawn(fn)
     local id = next_id
     local self = { id = id, mailbox = {}, waiting = false }
     -- 协程入口：传入 self，业务函数能调 ctx.recv / ctx.send / ctx.id
+    bind_ctx(self)   -- 只绑一次：recv/send/call 是 self 上的方法，生命周期内不变
     self.co = coroutine.create(function() fn(self) end)
     actors[id] = self
     table.insert(ready, id)   -- 新 actor 立刻进 ready，等首轮调度
@@ -74,7 +75,6 @@ local function run()
         for _, id in ipairs(cur) do
             local a = actors[id]
             if a and coroutine.status(a.co) ~= "dead" then
-                bind_ctx(a)   -- 每轮重绑（ctx 是 actor 自己的 self）
                 local ok, err = coroutine.resume(a.co)
                 if not ok then
                     print(("[crash] actor#%d: %s"):format(id, tostring(err)))
@@ -100,7 +100,7 @@ local login_id = spawn(function(ctx)
             local uid = m.msg.uid
             local token = "tk-" .. uid .. "-" .. os.time()
             ctx:send(m.from, { cmd = "login_ack", uid = uid, token = token })
-        end
+        end 
     end
 end)
 

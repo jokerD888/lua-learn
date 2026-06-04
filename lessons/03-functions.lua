@@ -95,6 +95,6 @@ print(try_call(error, "boom"))     -- false  input:...boom
 -- 练习 2（重要对比）：理解下面三句的输出差异
 local function tri() return "x", "y", "z" end
 print({ tri() }[3], { tri(), 1 }[3], { 1, tri() }[3])
--- 答案：z       nil       z
---       └ 末尾全保留   └ 中间被截到1   └ 末尾全保留（前面有1当第一个）
+-- 答案：z       nil       y
+--       └ 末尾全保留   └ 中间被截到1   └ 末尾全保留（1占[1],x占[2],y占[3]）
 -- 这是服务端日志拼接、协议打包最常见的隐性 bug 来源。

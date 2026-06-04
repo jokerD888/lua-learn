@@ -127,3 +127,36 @@ end
 local cfg = readonly{ MAX = 100 }
 print(cfg.MAX)             -- 100
 print(pcall(function() cfg.MAX = 1 end))   -- false ...readonly...
+
+-- ── 最终总结（一张图）──
+--
+--                元方法
+--        ┌───────────────────┐
+--        │ __index           │ ← 读不到怎么办
+--        │ __newindex        │ ← 写入怎么办
+--        │ __add             │ ← +
+--        │ __eq              │ ← ==
+--        │ __tostring        │ ← print
+--        └─────────┬─────────┘
+--                  │
+--             metatable
+--                  │
+--                  ▼
+--            ┌─────────┐
+--            │ Player  │   ← 类（其实也是table）
+--            └────┬────┘
+--                 │ __index
+--                 ▼
+--            ┌─────────┐
+--            │   p     │   ← 实例（table）
+--            └─────────┘
+--
+-- 所以 Lua 的核心思想其实非常统一：
+--   table 负责存数据
+--   metatable 负责定义规则
+--   __index 负责找不到时怎么办
+--   __newindex 负责写入时怎么办
+--   其它 __xxx 负责重载语言行为
+--
+-- 你可以把 Lua 的元表系统理解成：
+-- "给普通 table 装一个行为插件（metatable），让它拥有类、继承、属性、运算符重载、只读保护、懒加载等高级能力。"

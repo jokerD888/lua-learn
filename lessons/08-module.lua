@@ -53,11 +53,40 @@ end)
 
 player.login(42)
 -- 输出：[listener] player 42 login, online? true
--- 关键：require "event" 时 event.lua 顶层执行完，return M 把完整模块塞进 package.loaded.event；
---       require "player" 时 player.lua 顶层 `require "event"` 直接命中缓存，没回头跑 event.lua；
---       两边都拿到了对方的完整模块——循环依赖被自动救回。
--- 但若 event.lua **顶层** 就调用 `player.login(0)`，此时 player 还没 return，会拿到 nil → 崩。
--- 规则：模块顶层只做"声明 + 注册"，不做"调对方"；调对方放函数里、运行时再触发。
+--
+-- 为什么没崩？关键在加载顺序：
+--   ① require "event"
+--      → 执行 event.lua 顶层代码
+--      → 遇到 require "player"
+--          ② 执行 player.lua 顶层代码
+--             → 遇到 require "event"
+--             → 查 package.loaded["event"]
+--             → event 正在执行中，还没 return！
+--             → 此时拿到的 event 是不完整的（可能只有部分函数，或者空表）
+--             → 但 player.lua 顶层只是"声明函数"，没有立即调用 event 的任何函数 ✅
+--          ② player.lua 执行完毕，return M
+--          → package.loaded["player"] = 完整的 player 模块
+--      → 回到 event.lua，拿到完整的 player 模块 ✅
+--      → event.lua 顶层也只是"声明函数"，没立即调用 player ✅
+--   ① event.lua 执行完毕，return M
+--      → package.loaded["event"] = 完整的 event 模块
+--   ③ 回到 08-module.lua 第47行 require "player"
+--      → 命中缓存，直接返回完整的 player ✅
+--   两个模块都拿到了对方的完整版本——循环依赖被"救回"了。
+--
+-- 什么情况下会崩？
+--   如果 event.lua **顶层**就调用 player 的函数：
+--     local player = require "player"
+--     player.login(0)        -- ← 顶层立即调用！此时 player 还没 return，是 nil → 崩
+--     local M = {}
+--     return M
+--   因为 require "player" 时，player 又 require "event"，
+--   此时 event 还没 return，package.loaded["event"] 为空，
+--   player 顶层拿到的 event 是不完整的。反过来同理。
+--
+-- 一句话规则：模块顶层只做"声明"，不做"调对方"。
+--   安全：function M.foo() player.bar() end   -- 运行时才调
+--   危险：local x = player.bar()               -- 顶层立即调
 
 -- 6) require "a.b.c" 的查找模板 ----------------------------------------
 print(package.path:gsub(";", "\n"))
